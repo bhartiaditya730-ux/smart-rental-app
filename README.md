@@ -1,49 +1,262 @@
-# TypeScript
+# Smart Rental App
 
-[![CI](https://github.com/microsoft/TypeScript/actions/workflows/ci.yml/badge.svg)](https://github.com/microsoft/TypeScript/actions/workflows/ci.yml)
-[![npm version](https://badge.fury.io/js/typescript.svg)](https://www.npmjs.com/package/typescript)
-[![Downloads](https://img.shields.io/npm/dm/typescript.svg)](https://www.npmjs.com/package/typescript)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/microsoft/TypeScript/badge)](https://securityscorecards.dev/viewer/?uri=github.com/microsoft/TypeScript)
+A modern Smart Rental Application built with **Expo (SDK 57)**, **React Native**, **TypeScript**, and **Supabase**, designed to simplify equipment and property rental discovery, booking management, and user authentication across mobile and web platforms.
 
-[TypeScript](https://www.typescriptlang.org/) is a language for application-scale JavaScript. TypeScript adds optional types to JavaScript that support tools for large-scale JavaScript applications for any browser, for any host, on any OS. TypeScript compiles to readable, standards-based JavaScript. Try it out at the [playground](https://www.typescriptlang.org/play/), and stay up to date via [our blog](https://devblogs.microsoft.com/typescript/) and [Bluesky](https://bsky.app/profile/typescriptlang.org).
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![Expo SDK](https://img.shields.io/badge/Expo-SDK%2057-000020?logo=expo)](https://expo.dev/)
+[![React](https://img.shields.io/badge/React-19.2.3-61DAFB?logo=react)](https://react.dev/)
+[![React Native](https://img.shields.io/badge/React%20Native-0.86.2-61DAFB?logo=react)](https://reactnative.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3+-3178C6?logo=typescript)](https://www.typescriptlang.org/)
+[![Zustand](https://img.shields.io/badge/State-Zustand-443E38)](https://zustand-demo.pmnd.rs/)
+[![Supabase](https://img.shields.io/badge/Backend-Supabase-3FCF8E?logo=supabase)](https://supabase.com/)
 
-Find others who are using TypeScript at [our community page](https://www.typescriptlang.org/community/).
+---
 
-## Installing
+## 1. Project Overview
 
-For the latest stable version:
+**Smart Rental App** is a cross-platform application targeting **Android**, **iOS**, and **Web** from a unified TypeScript codebase. The application provides an interactive rental marketplace and service-booking experience—covering catalog browsing, item details, rental duration & security deposit calculation, cart & checkout, order tracking, digital receipts, active/past rental management, return & damage reporting, and service provider booking.
 
-```bash
-npm install -D typescript
+---
+
+## 2. Problem Statement
+
+Traditional rental workflows—especially for tools, equipment, and short-term assets—rely on fragmented phone calls, manual paperwork, unclear security deposit terms, and lack real-time tracking for active rentals and returns. Customers and rental providers need a unified digital interface to browse availability, calculate transparent daily rates and deposits, book related services, and track rental lifecycles.
+
+---
+
+## 3. Project Objectives
+
+- Provide a responsive, cross-platform UI for browsing, searching, and filtering rentable items and services.
+- Offer transparent pricing with automatic daily rate and refundable security deposit calculations.
+- Support end-to-end rental lifecycle screens (cart, checkout, order tracking, receipt, return, and damage reporting).
+- Establish a clean, type-safe TypeScript architecture prepared for live **Supabase** authentication and PostgreSQL persistence.
+
+---
+
+## 4. Key Features (Verified)
+
+### Implemented in `App.tsx` (19 Interactive Screens)
+- **Home Dashboard (`home`)**: Featured listings, quick categories, and navigation entry points.
+- **Search & Filter (`search`)**: Keyword search and category filtering across rental items.
+- **Item Details (`detail`)**: Specifications, shop name, ratings, daily rate, security deposit, and add-to-cart actions.
+- **Rental Cart (`cart`)**: Adjust rental days, review line items, and inspect deposit totals.
+- **Checkout (`checkout`)**: Order summary, rental fee + security deposit breakdown, and confirmation.
+- **Order Tracking (`tracking`) & Receipt (`receipt`)**: Track active order status and view itemized rental receipts.
+- **Services Directory (`services`), Provider Details (`provider`), & Service Booking (`booking`)**: Browse verified service providers and book services.
+- **User Account & Lifecycle**:
+  - `profile`, `active` rentals, `past` rentals, `notifications`, `settings`, `support`
+  - `return` flow and `damage` reporting
+  - `login` screen UI
+
+### Scaffolded / Planned
+- **Zustand Auth Store (`src/stores/authStore.ts`)**: Typed auth store with mock `login`, `register`, `verifyOtp`, `resendOtp`, `forgotPassword`, and `logout` actions (not yet wired to `App.tsx`).
+- **Supabase Client (`src/services/supabase.ts`)**: Configured `@supabase/supabase-js` client reading `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (live auth & database queries planned).
+
+---
+
+## 5. Technology Stack
+
+| Category | Technology | Status |
+| --- | --- | --- |
+| **Frontend Framework** | Expo SDK 57 (`^57.0.0`), React `19.2.3`, React Native `0.86.2` | **Implemented** |
+| **Web Runtime** | `react-native-web`, `react-dom` | **Implemented** |
+| **Language** | TypeScript (`^5.3.3`, strict mode) | **Implemented** |
+| **Navigation** | State-based screen router in `App.tsx` | **Implemented** |
+| **Styling & UI** | React Native `StyleSheet`, `src/constants/theme.ts` | **Implemented** |
+| **Tailwind / NativeWind** | `tailwind.config.js`, `nativewind-env.d.ts` | **Configured only** (`nativewind` not installed) |
+| **State Management** | Zustand (`src/stores/authStore.ts`) | **Scaffolded** (mocked auth actions) |
+| **Backend & Database** | Supabase (`@supabase/supabase-js` in `src/services/supabase.ts`) | **Configured / Planned** |
+| **Dev & Build Tools** | Node.js, npm, Babel (`babel-preset-expo`, `module-resolver`), Metro Bundler, GitHub Actions | **Implemented** |
+
+---
+
+## 6. Application Screenshots
+
+> Screenshots can be added to the [`screenshots/`](./screenshots/) directory as UI captures are finalized.
+
+---
+
+## 7. System Architecture
+
+```mermaid
+flowchart TB
+    subgraph Client["Mobile & Web Client (Implemented)"]
+        UI["UI Screens (App.tsx - 19 Screens)"]
+        RN["Expo SDK 57 + React Native 0.86.2 + React 19.2.3"]
+        Web["React Native Web + React DOM"]
+        TS["TypeScript 5.3+ (Strict Mode)"]
+        MockData["Static & Mock Data (App.tsx / src/data/*)"]
+    end
+
+    subgraph State["State Management (Scaffolded)"]
+        Zustand["Zustand Store (src/stores/authStore.ts - Mock Auth)"]
+    end
+
+    subgraph Backend["Backend & Database (Configured / Planned)"]
+        SupabaseClient["Supabase JS Client (src/services/supabase.ts - Configured)"]
+        SupabaseAuth["Supabase Authentication (Planned)"]
+        SupabaseDB["Supabase PostgreSQL (Planned)"]
+    end
+
+    UI --> RN
+    RN --> Web
+    UI --> MockData
+    Zustand -. "Planned wiring" .-> UI
+    Zustand -. "Planned integration" .-> SupabaseClient
+    SupabaseClient -.-> SupabaseAuth
+    SupabaseClient -.-> SupabaseDB
 ```
 
-For our nightly builds:
+Detailed documentation and additional diagrams are available in [`docs/`](./docs/):
+- [Architecture Overview](./docs/architecture.md)
+- [System Design](./docs/system-design.md)
+- [Database Design (Proposed)](./docs/database-design.md)
+- [Mermaid Diagrams](./docs/diagrams/)
 
-```bash
-npm install -D typescript@next
+---
+
+## 8. Project Folder Structure
+
+```text
+Smart_Rental_App/
+├── App.tsx                  # Main application entry & 19 implemented screens
+├── app.json                 # Expo app configuration
+├── babel.config.js          # Babel preset & @/ alias resolver
+├── package.json             # Dependencies & npm scripts
+├── tailwind.config.js       # Tailwind theme configuration
+├── tsconfig.json            # Strict TypeScript configuration
+├── .env.example             # Public Supabase environment variable template
+├── .github/                 # CI workflow, Issue & PR templates
+├── docs/                    # Architecture, setup, database docs & .mmd diagrams
+├── screenshots/             # App screenshots directory
+└── src/
+    ├── constants/           # App strings & theme tokens
+    ├── data/                # Mock datasets
+    ├── services/            # Supabase client configuration
+    ├── stores/              # Zustand auth store (scaffolded)
+    └── types/               # Shared TypeScript interfaces
 ```
 
-## Contribute
+See [Folder Structure Documentation](./docs/folder-structure.md) for full details.
 
-There are many ways to [contribute](https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md) to TypeScript.
+---
 
-* [Submit bugs](https://github.com/microsoft/TypeScript/issues) and help us verify fixes as they are checked in.
-* Review the [source code changes](https://github.com/microsoft/TypeScript/pulls).
-* Engage with other TypeScript users and developers on [Stack Overflow](https://stackoverflow.com/questions/tagged/typescript).
-* Help each other in the [TypeScript Community Discord](https://discord.gg/typescript).
-* Join the [#typescript](https://bsky.app/search?q=%23typescript) discussion on Bluesky.
-* [Contribute bug fixes](https://github.com/microsoft/TypeScript/blob/main/CONTRIBUTING.md).
+## 9. Installation Instructions
 
-This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/). For more information see
-the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or contact [opencode@microsoft.com](mailto:opencode@microsoft.com)
-with any additional questions or comments.
+```bash
+# Clone the repository
+git clone https://github.com/bhartiaditya730-ux/smart-rental-app.git
+cd smart-rental-app
 
-## Documentation
+# Install dependencies
+npm install
+```
 
-* [TypeScript in 5 minutes](https://www.typescriptlang.org/docs/handbook/typescript-in-5-minutes.html)
-* [Programming handbook](https://www.typescriptlang.org/docs/handbook/intro.html)
-* [Homepage](https://www.typescriptlang.org/)
+---
 
-## Roadmap
+## 10. Environment Configuration
 
-For details on our planned features and future direction, please refer to our [roadmap](https://github.com/microsoft/TypeScript/wiki/Roadmap).
+Create a `.env` file from `.env.example` (never commit `.env` to Git):
+
+```bash
+cp .env.example .env
+```
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=
+EXPO_PUBLIC_SUPABASE_ANON_KEY=
+```
+
+> **Security Note**: Variables prefixed with `EXPO_PUBLIC_` are bundled into client builds. Never place Supabase `service_role` keys, database passwords, or private secrets in client environment variables.
+
+---
+
+## 11. Supabase Integration Instructions
+
+1. Create a project on [Supabase](https://supabase.com/).
+2. Copy your **Project URL** and **Anon Public Key** into `.env`.
+3. The pre-configured client in [`src/services/supabase.ts`](./src/services/supabase.ts) automatically reads `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+4. Implement live auth and database queries in [`src/stores/authStore.ts`](./src/stores/authStore.ts) following the proposed schema in [`docs/database-design.md`](./docs/database-design.md).
+
+---
+
+## 12. How to Run the Application
+
+### Web Development (Localhost)
+```bash
+npm run web
+```
+Starts Metro Bundler and serves the web application at `http://localhost:8081`.
+
+### Expo Dev Server
+```bash
+npm start
+```
+
+### Android & iOS Development
+```bash
+# Android (requires Android Emulator or Expo Go on device)
+npm run android
+
+# iOS (macOS with Xcode Simulator or Expo Go on device)
+npm run ios
+```
+
+---
+
+## 13. Available npm Scripts
+
+| Script | Command | Description |
+| --- | --- | --- |
+| `npm start` | `expo start` | Starts the Expo Metro Bundler |
+| `npm run web` | `expo start --web` | Runs the app in the browser on localhost |
+| `npm run android` | `expo start --android` | Launches on Android emulator/device |
+| `npm run ios` | `expo start --ios` | Launches on iOS simulator/device |
+
+### Validation Commands
+```bash
+npx tsc --noEmit               # TypeScript type-checking
+npx expo config --type public  # Validate Expo configuration
+npx expo export --platform web # Build static web bundle
+```
+
+---
+
+## 14. Development Roadmap
+
+- [x] Core 19-screen UI & rental workflow in `App.tsx`
+- [x] Expo SDK 57 + React Native Web local execution
+- [x] Strict TypeScript configuration & dependency audit
+- [x] Repository documentation, Mermaid diagrams, and GitHub Actions CI
+- [ ] Wire `useAuthStore` (`src/stores/authStore.ts`) to `App.tsx` and live Supabase Auth
+- [ ] Provision Supabase PostgreSQL tables and Row-Level Security (RLS) policies
+- [ ] Modularize `App.tsx` screens into `src/screens/` and `src/components/`
+
+---
+
+## 15. Future Enhancements
+
+- Real-time availability calendar and booking conflict checks
+- Payment gateway integration for rental fees and refundable security deposits
+- Push notifications for rental reminders and return confirmations
+- Image upload support for item listings and damage reports
+
+---
+
+## 16. Contribution Guidelines
+
+Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) before submitting a Pull Request.
+
+---
+
+## 17. License
+
+This project is licensed under the **MIT License** — see the [LICENSE](./LICENSE) file for details.
+
+---
+
+## 18. Author
+
+**Aditya Vaibhav Bharti**
+- GitHub: [@bhartiaditya730-ux](https://github.com/bhartiaditya730-ux)
+- LinkedIn: [Aditya Bharti](https://www.linkedin.com/in/aditya-bharti-b41963373)

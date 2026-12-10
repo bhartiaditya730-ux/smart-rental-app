@@ -1,0 +1,33 @@
+flowchart TB
+    subgraph Client["Mobile & Web Client (Implemented)"]
+        UI["UI Screens (App.tsx - 19 Screens)"]
+        RN["Expo SDK 57 + React Native 0.86.2 + React 19.2.3"]
+        Web["React Native Web + React DOM"]
+        TS["TypeScript 5.3+ (Strict Mode)"]
+        MockData["Static & Mock Data (App.tsx / src/data/*)"]
+    end
+
+    subgraph State["State Management (Scaffolded)"]
+        Zustand["Zustand Store (src/stores/authStore.ts - Mock Auth)"]
+    end
+
+    subgraph Styling["Styling & Theme"]
+        StyleSheet["React Native StyleSheet (Implemented in App.tsx)"]
+        Theme["Theme Constants (src/constants/theme.ts)"]
+        Tailwind["Tailwind CSS Config (tailwind.config.js - Configured Only)"]
+    end
+
+    subgraph Backend["Backend & Database (Configured / Planned)"]
+        SupabaseClient["Supabase JS Client (src/services/supabase.ts - Configured)"]
+        SupabaseAuth["Supabase Authentication (Planned Integration)"]
+        SupabaseDB["Supabase PostgreSQL Database (Planned Integration)"]
+    end
+
+    UI --> RN
+    RN --> Web
+    UI --> StyleSheet
+    UI --> MockData
+    Zustand -. "Planned wiring" .-> UI
+    Zustand -. "Planned integration" .-> SupabaseClient
+    SupabaseClient -. "Env vars: EXPO_PUBLIC_SUPABASE_*" .-> SupabaseAuth
+    SupabaseClient -. "Planned queries" .-> SupabaseDB

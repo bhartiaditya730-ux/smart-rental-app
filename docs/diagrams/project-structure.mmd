@@ -1,0 +1,15 @@
+flowchart LR
+    Root["Smart_Rental_App/"] --> App["App.tsx (Main App & 19 Screens)"]
+    Root --> Config["Config: app.json, package.json, tsconfig.json, babel.config.js, tailwind.config.js"]
+    Root --> Env[".env.example & .gitignore"]
+    Root --> Docs["docs/ (Architecture, Design, Setup & Diagrams)"]
+    Root --> GH[".github/ (CI Workflow, Issue & PR Templates)"]
+    Root --> Screens["screenshots/ (Reserved for App Screenshots)"]
+    Root --> Src["src/"]
+
+    Src --> Constants["constants/ (strings.ts, theme.ts)"]
+    Src --> Data["data/ (mock-*.ts datasets)"]
+    Src --> Services["services/ (supabase.ts)"]
+    Src --> Stores["stores/ (authStore.ts)"]
+    Src --> Types["types/ (index.ts)"]
+    Src --> Future["components/, hooks/, navigation/, screens/, utils/, assets/ (Reserved)"]

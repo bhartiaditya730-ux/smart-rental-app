@@ -1,0 +1,16 @@
+sequenceDiagram
+    actor User
+    participant UI as Login Screen (App.tsx - UI Implemented)
+    participant Store as authStore.ts (Zustand - Mocked)
+    participant Client as supabase.ts (Configured Client)
+    participant SupaAuth as Supabase Auth (Planned Integration)
+
+    User->>UI: Enter email & password
+    UI->>UI: Client-side input handling
+    Note over UI,Store: Currently UI triggers local state/alert.<br/>Store has mock async login/register/verifyOtp/logout.
+    UI-->>Store: Planned: dispatch login(email, password)
+    Store-->>Client: Planned: supabase.auth.signInWithPassword()
+    Client-->>SupaAuth: Planned: Authenticate credentials
+    SupaAuth-->>Client: Planned: Return session & JWT
+    Client-->>Store: Planned: Update user, session, isAuthenticated
+    Store-->>UI: Planned: Navigate to authenticated Home/Profile

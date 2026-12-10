@@ -1,0 +1,66 @@
+erDiagram
+    %% PROPOSED DATABASE SCHEMA (Not yet provisioned in Supabase)
+    %% All entities below are planned for future Supabase PostgreSQL setup.
+
+    USERS {
+        uuid id PK
+        string email UK
+        string full_name
+        string phone
+        string role
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PROPERTIES {
+        uuid id PK
+        uuid owner_id FK
+        string title
+        text description
+        string category
+        decimal daily_rate
+        decimal security_deposit
+        string location
+        boolean is_available
+        timestamp created_at
+    }
+
+    PROPERTY_IMAGES {
+        uuid id PK
+        uuid property_id FK
+        string image_url
+        boolean is_primary
+        int display_order
+    }
+
+    RENTAL_APPLICATIONS {
+        uuid id PK
+        uuid property_id FK
+        uuid applicant_id FK
+        string status
+        date requested_start_date
+        date requested_end_date
+        text notes
+        timestamp created_at
+    }
+
+    BOOKINGS {
+        uuid id PK
+        uuid property_id FK
+        uuid renter_id FK
+        uuid application_id FK
+        string status
+        date start_date
+        date end_date
+        decimal total_amount
+        decimal deposit_amount
+        timestamp created_at
+    }
+
+    USERS ||--o{ PROPERTIES : "owns (proposed)"
+    PROPERTIES ||--o{ PROPERTY_IMAGES : "has (proposed)"
+    PROPERTIES ||--o{ RENTAL_APPLICATIONS : "receives (proposed)"
+    USERS ||--o{ RENTAL_APPLICATIONS : "submits (proposed)"
+    PROPERTIES ||--o{ BOOKINGS : "booked_in (proposed)"
+    USERS ||--o{ BOOKINGS : "rents (proposed)"
+    RENTAL_APPLICATIONS ||--o| BOOKINGS : "converts_to (proposed)"

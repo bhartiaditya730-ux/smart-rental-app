@@ -1,0 +1,30 @@
+flowchart TD
+    Start([Application Launch]) --> Init["Initialize Expo & App.tsx State"]
+    Init --> Home["Home Dashboard (Implemented)"]
+
+    Home --> Search["Search & Filter Catalog (Implemented)"]
+    Home --> Services["Services Directory (Implemented)"]
+    Home --> Cart["Rental Cart (Implemented)"]
+    Home --> Profile["User Profile (Implemented)"]
+
+    Search --> Detail["Item / Tool Details (Implemented)"]
+    Detail --> Cart
+    Cart --> Checkout["Checkout & Deposit Summary (Implemented)"]
+    Checkout --> Tracking["Order Tracking (Implemented)"]
+    Tracking --> Receipt["Rental Receipt (Implemented)"]
+
+    Services --> Provider["Service Provider Details (Implemented)"]
+    Provider --> Booking["Service Booking Flow (Implemented)"]
+
+    Profile --> Active["Active Rentals (Implemented)"]
+    Profile --> Past["Past Rentals (Implemented)"]
+    Profile --> Notifications["Notifications (Implemented)"]
+    Profile --> Settings["Settings (Implemented)"]
+    Profile --> Support["Support (Implemented)"]
+    Profile --> Login["Login Screen (UI Implemented / Auth Mocked)"]
+
+    Active --> Return["Return Flow (Implemented)"]
+    Active --> Damage["Damage Report (Implemented)"]
+
+    Login -. "Planned: Live Auth Check" .-> AuthBackend(["Supabase Auth (Planned)"])
+    Checkout -. "Planned: Live Persistence" .-> DBBackend(["Supabase Database (Planned)"])
