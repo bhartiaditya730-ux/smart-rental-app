@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Alert,
   Platform,
@@ -151,7 +151,6 @@ export default function App() {
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [rentalDays, setRentalDays] = useState(3);
-  const [orderPlaced, setOrderPlaced] = useState(false);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -402,7 +401,6 @@ export default function App() {
           </View>
 
           <TouchableOpacity style={S.primary} onPress={() => {
-            setOrderPlaced(true);
             setCart([]);
             nav('tracking');
           }}>

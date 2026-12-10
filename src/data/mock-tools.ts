@@ -1,4 +1,4 @@
-import { Tool, ToolImage, Specification, Shop } from '@/types';
+import { Tool, ToolImage, Specification } from '@/types';
 import { MOCK_SHOPS } from './mock-shops';
 import { MOCK_TOOL_CATEGORIES } from './mock-categories';
 

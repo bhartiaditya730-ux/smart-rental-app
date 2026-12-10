@@ -1,4 +1,4 @@
-import { Order, OrderStatus, OrderStatusHistory, Address, Tool, Shop } from '@/types';
+import { Order, OrderStatus, OrderStatusHistory } from '@/types';
 import { MOCK_TOOLS } from './mock-tools';
 import { MOCK_SHOPS } from './mock-shops';
 import { MOCK_ADDRESSES } from './mock-addresses';
