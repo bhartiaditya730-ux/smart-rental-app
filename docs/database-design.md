@@ -1,14 +1,22 @@
-# Database Design (Proposed)
+# Database Design
 
-> **Important Note**: No live Supabase database tables are currently provisioned or queried by the application. The schema below is a **proposed design** for future Supabase PostgreSQL integration.
+> **Status**: The SQL schema and Row Level Security (RLS) policies are implemented in [`supabase/migrations/0001_initial_schema.sql`](../supabase/migrations/0001_initial_schema.sql) and ready to be applied to your Supabase PostgreSQL project. They are not yet applied to a live Supabase instance until project credentials are configured.
 
-## Proposed Entities
+## Tables
 
-1. **`users`**: Stores registered user profiles (`id`, `email`, `full_name`, `phone`, `role`, timestamps).
-2. **`properties`**: Stores rentable listings/items (`id`, `owner_id`, `title`, `description`, `category`, `daily_rate`, `security_deposit`, `location`, `is_available`, `created_at`).
-3. **`property_images`**: Stores media gallery URLs per listing (`id`, `property_id`, `image_url`, `is_primary`, `display_order`).
-4. **`rental_applications`**: Tracks rental requests submitted by users (`id`, `property_id`, `applicant_id`, `status`, `requested_start_date`, `requested_end_date`, `notes`, `created_at`).
-5. **`bookings`**: Tracks confirmed rentals, dates, totals, and security deposits (`id`, `property_id`, `renter_id`, `application_id`, `status`, `start_date`, `end_date`, `total_amount`, `deposit_amount`, `created_at`).
+1. **`profiles`**: User profiles linked 1:1 to `auth.users` via `handle_new_user()` trigger.
+2. **`properties`**: Rentable listings (`id`, `owner_id`, `title`, `description`, `category`, `shop_name`, `location`, `daily_rate`, `security_deposit`, `specifications`, `is_available`).
+3. **`property_images`**: Media gallery URLs per listing (`id`, `property_id`, `image_url`, `is_primary`, `display_order`).
+4. **`rental_applications`**: Rental requests (`id`, `property_id`, `applicant_id`, `status`, `requested_start_date`, `requested_end_date`, `notes`).
+5. **`bookings`**: Confirmed rentals (`id`, `property_id`, `renter_id`, `application_id`, `order_number`, `item_title`, `status`, `start_date`, `end_date`, `total_amount`, `deposit_amount`).
+6. **`services`**: Verified service provider listings.
+7. **`notifications`**: Per-user notifications.
+
+## Row Level Security (RLS)
+
+All tables have `ENABLE ROW LEVEL SECURITY`:
+- Users can only view/update their own `profiles`, `bookings`, `notifications`, and `rental_applications`.
+- Available `properties` and `services` are publicly readable; property mutations are restricted to `auth.uid() = owner_id`.
 
 ## ER Diagram
 

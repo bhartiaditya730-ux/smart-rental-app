@@ -48,9 +48,10 @@ Traditional rental workflows—especially for tools, equipment, and short-term a
   - `return` flow and `damage` reporting
   - `login` screen UI
 
-### Scaffolded / Planned
-- **Zustand Auth Store (`src/stores/authStore.ts`)**: Typed auth store with mock `login`, `register`, `verifyOtp`, `resendOtp`, `forgotPassword`, and `logout` actions (not yet wired to `App.tsx`).
-- **Supabase Client (`src/services/supabase.ts`)**: Configured `@supabase/supabase-js` client reading `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` (live auth & database queries planned).
+### Implemented & Integrated
+- **Zustand Auth Store (`src/stores/authStore.ts`)**: Real Supabase Auth integration (`signInWithPassword`, `signUp`, `signOut`, `resetPasswordForEmail`, `verifyOtp`, `resend`, `getSession`, `onAuthStateChange`) with input validation, loading states, error handling, and graceful demo-mode fallback when `.env` is unconfigured.
+- **Rental Service (`src/services/rentalService.ts`)**: Queries Supabase `properties` and `bookings` when configured, with labeled demo-mode fallback.
+- **Database Migration & RLS (`supabase/migrations/0001_initial_schema.sql`)**: PostgreSQL schema for `profiles`, `properties`, `property_images`, `rental_applications`, `bookings`, `services`, and `notifications` with Row Level Security (RLS) policies (ready to apply to a Supabase project).
 
 ---
 
@@ -63,9 +64,9 @@ Traditional rental workflows—especially for tools, equipment, and short-term a
 | **Language** | TypeScript (`^5.3.3`, strict mode) | **Implemented** |
 | **Navigation** | State-based screen router in `App.tsx` | **Implemented** |
 | **Styling & UI** | React Native `StyleSheet`, `src/constants/theme.ts` | **Implemented** |
-| **Tailwind / NativeWind** | `tailwind.config.js`, `nativewind-env.d.ts` | **Configured only** (`nativewind` not installed) |
-| **State Management** | Zustand (`src/stores/authStore.ts`) | **Scaffolded** (mocked auth actions) |
-| **Backend & Database** | Supabase (`@supabase/supabase-js` in `src/services/supabase.ts`) | **Configured / Planned** |
+| **State Management** | Zustand (`src/stores/authStore.ts`) | **Implemented** (wired to Supabase Auth + `App.tsx`) |
+| **Backend & Database** | Supabase (`@supabase/supabase-js`, `supabase/migrations/0001_initial_schema.sql`) | **Implemented** (requires `.env` & SQL migration apply on target Supabase project) |
+| **Testing** | Jest + `ts-jest` (`src/__tests__/*.test.ts`) | **Implemented** (`npm test`) |
 | **Dev & Build Tools** | Node.js, npm, Babel (`babel-preset-expo`, `module-resolver`), Metro Bundler, GitHub Actions | **Implemented** |
 
 ---
@@ -212,6 +213,7 @@ npm run ios
 | `npm run web` | `expo start --web` | Runs the app in the browser on localhost |
 | `npm run android` | `expo start --android` | Launches on Android emulator/device |
 | `npm run ios` | `expo start --ios` | Launches on iOS simulator/device |
+| `npm test` | `jest` | Runs unit tests for validation, auth store, and rental service |
 
 ### Validation Commands
 ```bash

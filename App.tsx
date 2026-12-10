@@ -1,6 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Platform,
   SafeAreaView,
   ScrollView,
@@ -11,6 +13,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useAuthStore } from '@/stores/authStore';
+import { createBookingRecord, fetchListings, filterListings } from '@/services/rentalService';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Screen =
@@ -151,16 +155,58 @@ export default function App() {
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [rentalDays, setRentalDays] = useState(3);
+  const [listings, setListings] = useState<Tool[]>(TOOLS);
+  const [listingsLoading, setListingsLoading] = useState(false);
+  const [listingsError, setListingsError] = useState<string | null>(null);
+  const [isDemoData, setIsDemoData] = useState(true);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot'>('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authFullName, setAuthFullName] = useState('');
+
+  const {
+    user,
+    isAuthenticated,
+    isLoading: authLoading,
+    isConfigured: supabaseConfigured,
+    error: authError,
+    infoMessage: authInfo,
+    initializeAuth,
+    login,
+    register,
+    forgotPassword,
+    logout,
+    clearMessages,
+  } = useAuthStore();
+
+  const loadListings = async () => {
+    setListingsLoading(true);
+    setListingsError(null);
+    const res = await fetchListings(TOOLS);
+    setListings(res.data);
+    setIsDemoData(res.isDemo);
+    if (res.error) setListingsError(res.error);
+    setListingsLoading(false);
+  };
+
+  useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    initializeAuth().then((unsub) => {
+      cleanup = unsub;
+    });
+    loadListings();
+    return () => {
+      if (cleanup) cleanup();
+    };
+  }, [initializeAuth]);
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [] as Tool[];
-    return TOOLS.filter(t =>
-      t.name.toLowerCase().includes(q) ||
-      t.category.toLowerCase().includes(q) ||
-      t.shopName.toLowerCase().includes(q)
-    );
-  }, [query]);
+    if (!query.trim()) return [] as Tool[];
+    return filterListings(listings, query);
+  }, [query, listings]);
 
   // ── Navigation ──
   const nav = (next: Screen) => {
@@ -229,10 +275,37 @@ export default function App() {
     // HOME
     if (screen === 'home') return (
       <>
-        <Text style={S.greeting}>Good morning, Aditya 👋</Text>
+        <Text style={S.greeting}>
+          {isAuthenticated && user ? `Welcome, ${user.fullName} 👋` : 'Good morning 👋'}
+        </Text>
         <Text style={S.pageTitle}>What do you need to rent?</Text>
 
-        <TouchableOpacity style={S.searchFake} onPress={() => nav('search')} activeOpacity={0.8}>
+        {isDemoData && (
+          <View style={S.noticeBanner}>
+            <Text style={S.noticeText}>
+              {supabaseConfigured
+                ? 'Showing demo catalog (no live listings found in Supabase yet).'
+                : 'Demo Mode: Configure EXPO_PUBLIC_SUPABASE_URL & EXPO_PUBLIC_SUPABASE_ANON_KEY in .env for live data.'}
+            </Text>
+          </View>
+        )}
+
+        {listingsError && (
+          <View style={S.errorBanner}>
+            <Text style={S.errorText}>{listingsError}</Text>
+            <TouchableOpacity onPress={loadListings}>
+              <Text style={S.retryText}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={S.searchFake}
+          onPress={() => nav('search')}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Search tools and equipment"
+        >
           <Text style={S.muted}>⌕  Search tools, equipment...</Text>
         </TouchableOpacity>
 
@@ -245,7 +318,11 @@ export default function App() {
         </View>
 
         <Text style={S.section}>Popular near you</Text>
-        {TOOLS.slice(0, 4).map(t => <ToolCard tool={t} key={t.id} />)}
+        {listingsLoading ? (
+          <ActivityIndicator size="small" color={C.violet} style={{ marginVertical: 20 }} />
+        ) : (
+          listings.slice(0, 4).map(t => <ToolCard tool={t} key={t.id} />)
+        )}
       </>
     );
 
@@ -400,12 +477,48 @@ export default function App() {
             <Text style={S.muted}>Secure payment</Text>
           </View>
 
-          <TouchableOpacity style={S.primary} onPress={() => {
-            setCart([]);
-            nav('tracking');
-          }}>
-            <Text style={S.primaryText}>Pay {money(total)} securely</Text>
-          </TouchableOpacity>
+          {checkoutError && (
+            <View style={S.errorBanner}>
+              <Text style={S.errorText}>{checkoutError}</Text>
+            </View>
+          )}
+
+          {supabaseConfigured && !isAuthenticated ? (
+            <TouchableOpacity style={S.primary} onPress={() => nav('login')}>
+              <Text style={S.primaryText}>Sign in to complete checkout</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={S.primary}
+              disabled={checkoutLoading}
+              onPress={async () => {
+                setCheckoutError(null);
+                setCheckoutLoading(true);
+                const firstItem = cart[0];
+                const res = await createBookingRecord({
+                  userId: user?.id ?? 'demo-user',
+                  propertyId: firstItem?.tool.id ?? 'tool-1',
+                  itemTitle: firstItem?.tool.name ?? 'Rental Order',
+                  days: firstItem?.days ?? rentalDays,
+                  totalAmount: total,
+                  depositAmount: deposit,
+                });
+                setCheckoutLoading(false);
+                if (!res.ok) {
+                  setCheckoutError(res.error ?? 'Failed to submit booking.');
+                  return;
+                }
+                setCart([]);
+                nav('tracking');
+              }}
+            >
+              {checkoutLoading ? (
+                <ActivityIndicator color={C.white} />
+              ) : (
+                <Text style={S.primaryText}>Pay {money(total)} securely</Text>
+              )}
+            </TouchableOpacity>
+          )}
         </>
       );
     }
@@ -550,9 +663,9 @@ export default function App() {
         <View style={S.profileHeader}>
           <View style={S.avatar}><Text style={{ fontSize: 36 }}>👤</Text></View>
           <View style={{ marginLeft: 16 }}>
-            <Text style={S.pageTitle}>Aditya Bharti</Text>
-            <Text style={S.muted}>aditya@example.com</Text>
-            <Text style={S.muted}>+91 98765 43210</Text>
+            <Text style={S.pageTitle}>{isAuthenticated && user ? user.fullName : 'Guest User'}</Text>
+            <Text style={S.muted}>{isAuthenticated && user ? user.email : 'Not signed in (Demo Mode)'}</Text>
+            {user?.phone ? <Text style={S.muted}>{user.phone}</Text> : null}
           </View>
         </View>
 
@@ -578,12 +691,27 @@ export default function App() {
           </TouchableOpacity>
         ))}
 
-        <TouchableOpacity style={[S.secondary, { marginTop: 8 }]} onPress={() => Alert.alert('Log Out', 'Are you sure you want to log out?', [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log Out', style: 'destructive', onPress: () => nav('login') },
-        ])}>
-          <Text style={[S.secondaryText, { color: '#EF4444' }]}>Log Out</Text>
-        </TouchableOpacity>
+        {isAuthenticated ? (
+          <TouchableOpacity
+            style={[S.secondary, { marginTop: 8 }]}
+            onPress={() => {
+              if (Platform.OS === 'web') {
+                logout().then(() => nav('login'));
+              } else {
+                Alert.alert('Log Out', 'Are you sure you want to log out?', [
+                  { text: 'Cancel', style: 'cancel' },
+                  { text: 'Log Out', style: 'destructive', onPress: () => logout().then(() => nav('login')) },
+                ]);
+              }
+            }}
+          >
+            <Text style={[S.secondaryText, { color: '#EF4444' }]}>Log Out</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity style={[S.primary, { marginTop: 8 }]} onPress={() => nav('login')}>
+            <Text style={S.primaryText}>Sign In / Create Account</Text>
+          </TouchableOpacity>
+        )}
       </>
     );
 
@@ -726,16 +854,119 @@ export default function App() {
     // LOGIN
     if (screen === 'login') return (
       <>
-        <Text style={S.pageTitle}>Welcome back</Text>
-        <Text style={[S.muted, { marginBottom: 24 }]}>Log in to continue renting tools</Text>
-        <TextInput style={S.inputSingle} placeholder="Email address" placeholderTextColor={C.textTert} keyboardType="email-address" autoCapitalize="none" />
-        <TextInput style={S.inputSingle} placeholder="Password" placeholderTextColor={C.textTert} secureTextEntry />
-        <TouchableOpacity style={S.primary} onPress={() => nav('home')}>
-          <Text style={S.primaryText}>Log in</Text>
+        <Text style={S.pageTitle}>
+          {authMode === 'login' ? 'Welcome back' : authMode === 'register' ? 'Create account' : 'Reset password'}
+        </Text>
+        <Text style={[S.muted, { marginBottom: 16 }]}>
+          {authMode === 'login'
+            ? 'Log in to continue renting tools'
+            : authMode === 'register'
+              ? 'Sign up with your email and password'
+              : 'Enter your email to receive a reset link'}
+        </Text>
+
+        {!supabaseConfigured && (
+          <View style={S.noticeBanner}>
+            <Text style={S.noticeText}>
+              Supabase credentials are not configured in .env. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to enable live auth.
+            </Text>
+          </View>
+        )}
+
+        {authError && (
+          <View style={S.errorBanner}>
+            <Text style={S.errorText}>{authError}</Text>
+          </View>
+        )}
+
+        {authInfo && (
+          <View style={S.successBox}>
+            <Text style={{ color: C.midnight, fontWeight: '600', textAlign: 'center' }}>{authInfo}</Text>
+          </View>
+        )}
+
+        {authMode === 'register' && (
+          <TextInput
+            style={S.inputSingle}
+            value={authFullName}
+            onChangeText={setAuthFullName}
+            placeholder="Full name"
+            placeholderTextColor={C.textTert}
+            accessibilityLabel="Full name"
+          />
+        )}
+
+        <TextInput
+          style={S.inputSingle}
+          value={authEmail}
+          onChangeText={setAuthEmail}
+          placeholder="Email address"
+          placeholderTextColor={C.textTert}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          accessibilityLabel="Email address"
+        />
+
+        {authMode !== 'forgot' && (
+          <TextInput
+            style={S.inputSingle}
+            value={authPassword}
+            onChangeText={setAuthPassword}
+            placeholder="Password (min 6 characters)"
+            placeholderTextColor={C.textTert}
+            secureTextEntry
+            accessibilityLabel="Password"
+          />
+        )}
+
+        <TouchableOpacity
+          style={S.primary}
+          disabled={authLoading}
+          onPress={async () => {
+            clearMessages();
+            if (authMode === 'login') {
+              const ok = await login(authEmail, authPassword);
+              if (ok) nav('home');
+            } else if (authMode === 'register') {
+              const ok = await register(authEmail, authPassword, authFullName);
+              if (ok && useAuthStore.getState().isAuthenticated) nav('home');
+            } else {
+              await forgotPassword(authEmail);
+            }
+          }}
+        >
+          {authLoading ? (
+            <ActivityIndicator color={C.white} />
+          ) : (
+            <Text style={S.primaryText}>
+              {authMode === 'login' ? 'Log in' : authMode === 'register' ? 'Create Account' : 'Send Reset Link'}
+            </Text>
+          )}
         </TouchableOpacity>
-        <TouchableOpacity style={{ alignItems: 'center', marginTop: 16 }} onPress={() => Alert.alert('Reset Link Sent', 'Check your email for password recovery instructions.')}>
-          <Text style={{ color: C.violet }}>Forgot password?</Text>
-        </TouchableOpacity>
+
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 }}>
+          <TouchableOpacity
+            onPress={() => {
+              clearMessages();
+              setAuthMode(authMode === 'register' ? 'login' : 'register');
+            }}
+          >
+            <Text style={{ color: C.violet }}>
+              {authMode === 'register' ? 'Already have an account? Log in' : 'New here? Create account'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => {
+              clearMessages();
+              setAuthMode(authMode === 'forgot' ? 'login' : 'forgot');
+            }}
+          >
+            <Text style={{ color: C.violet }}>
+              {authMode === 'forgot' ? 'Back to login' : 'Forgot password?'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </>
     );
 
@@ -754,47 +985,51 @@ export default function App() {
   return (
     <SafeAreaView style={S.safe}>
       <StatusBar barStyle="dark-content" backgroundColor={C.bg} />
+      <KeyboardAvoidingView
+        style={S.shell}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Header */}
+        <View style={S.header}>
+          {!isRoot ? (
+            <TouchableOpacity onPress={goBack} style={S.headerSide} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Go back">
+              <Text style={S.backArrow}>‹</Text>
+            </TouchableOpacity>
+          ) : <View style={S.headerSide} />}
 
-      {/* Header */}
-      <View style={S.header}>
-        {!isRoot ? (
-          <TouchableOpacity onPress={goBack} style={S.headerSide} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Text style={S.backArrow}>‹</Text>
+          <Text style={S.headerTitle} numberOfLines={1}>{headerTitle()}</Text>
+
+          <TouchableOpacity onPress={() => nav('cart')} style={S.headerSide} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Open cart">
+            <Text style={S.cartIcon}>🛒{cart.length > 0 ? ` ${cart.length}` : ''}</Text>
           </TouchableOpacity>
-        ) : <View style={S.headerSide} />}
-
-        <Text style={S.headerTitle} numberOfLines={1}>{headerTitle()}</Text>
-
-        <TouchableOpacity onPress={() => nav('cart')} style={S.headerSide} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Text style={S.cartIcon}>🛒{cart.length > 0 ? ` ${cart.length}` : ''}</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Content */}
-      <ScrollView contentContainerStyle={S.content} keyboardShouldPersistTaps="handled">
-        {renderContent()}
-      </ScrollView>
-
-      {/* Bottom tab bar */}
-      {showBottom && (
-        <View style={S.bottomBar}>
-          {([
-            ['home', 'Home', '⌂'],
-            ['search', 'Search', '⌕'],
-            ['services', 'Services', '✦'],
-            ['profile', 'Profile', '◉'],
-          ] as [Screen, string, string][]).map(([key, label, icon]) => {
-            const active = screen === key ||
-              (key === 'profile' && ['active', 'past', 'notifications', 'settings', 'support'].includes(screen));
-            return (
-              <TouchableOpacity key={key} onPress={() => nav(key)} style={S.tab} activeOpacity={0.7}>
-                <Text style={[S.tabIcon, active && S.tabActive]}>{icon}</Text>
-                <Text style={[S.tabLabel, active && S.tabActive]}>{label}</Text>
-              </TouchableOpacity>
-            );
-          })}
         </View>
-      )}
+
+        {/* Content */}
+        <ScrollView contentContainerStyle={S.content} keyboardShouldPersistTaps="handled">
+          {renderContent()}
+        </ScrollView>
+
+        {/* Bottom tab bar */}
+        {showBottom && (
+          <View style={S.bottomBar}>
+            {([
+              ['home', 'Home', '⌂'],
+              ['search', 'Search', '⌕'],
+              ['services', 'Services', '✦'],
+              ['profile', 'Profile', '◉'],
+            ] as [Screen, string, string][]).map(([key, label, icon]) => {
+              const active = screen === key ||
+                (key === 'profile' && ['active', 'past', 'notifications', 'settings', 'support'].includes(screen));
+              return (
+                <TouchableOpacity key={key} onPress={() => nav(key)} style={S.tab} activeOpacity={0.7} accessibilityRole="tab" accessibilityLabel={label}>
+                  <Text style={[S.tabIcon, active && S.tabActive]}>{icon}</Text>
+                  <Text style={[S.tabLabel, active && S.tabActive]}>{label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -802,6 +1037,18 @@ export default function App() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const S = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
+  shell: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', backgroundColor: C.bg },
+  noticeBanner: {
+    backgroundColor: C.surface, padding: 12, borderRadius: 10, marginBottom: 14,
+    borderWidth: 1, borderColor: C.borderLight,
+  },
+  noticeText: { fontSize: 13, color: C.violet, lineHeight: 18 },
+  errorBanner: {
+    backgroundColor: '#FEF2F2', padding: 12, borderRadius: 10, marginBottom: 14,
+    borderWidth: 1, borderColor: '#FECACA', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+  },
+  errorText: { fontSize: 13, color: '#B91C1C', flex: 1 },
+  retryText: { fontSize: 13, fontWeight: '700', color: C.violet, marginLeft: 12 },
   header: {
     height: 60,
     flexDirection: 'row',
